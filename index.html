@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Koerper-Paare Memory</title>
+  <style>
+    :root{
+      --card-radius: 18px;
+      --shadow: 0 12px 30px rgba(0,0,0,.18);
+      --glass: rgba(255,255,255,.14);
+      --glass2: rgba(255,255,255,.22);
+      --stroke: rgba(255,255,255,.28);
+      --text: #ffffff;
+      --text2: rgba(255,255,255,.86);
+      --danger: #ff3b7a;
+      --ok: #25ff9a;
+    }
+
+    *{ box-sizing:border-box; }
+    html, body{ height:100%; }
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, "Noto Sans", "Helvetica Neue", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(1200px 700px at 15% 20%, rgba(255, 92, 197, .45), transparent 60%),
+        radial-gradient(900px 600px at 85% 30%, rgba(0, 255, 209, .35), transparent 60%),
+        radial-gradient(900px 700px at 45% 85%, rgba(255, 214, 64, .35), transparent 60%),
+        #13152a;
+      overflow-x:hidden;
+    }
+
+    .bg{
+      position:fixed;
+      inset:0;
+      background: url("fon.jpg") center/cover no-repeat;
+      opacity:.22;
+      filter:saturate(1.2) contrast(1.05);
+      z-index:-2;
+    }
+    .bg::after{
+      content:"";
+      position:absolute;
+      inset:0;
+      background: linear-gradient(135deg, rgba(19,21,42,.70), rgba(19,21,42,.30));
+      z-index:-1;
+    }
+
+    header{
+      position:relative;
+      padding: clamp(10px, 2.2vw, 18px) clamp(12px, 2.8vw, 26px);
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+    }
+
+    .brand{
+      display:flex;
+      align-items:center;
+      gap:12px;
+      min-width: 0;
+    }
+    .logo{
+      width: clamp(42px, 6vw, 64px);
+      height: clamp(42px, 6vw, 64px);
+      border-radius: 16px;
+      overflow:hidden;
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(255,255,255,.28);
+      flex: 0 0 auto;
+      background: rgba(255,255,255,.08);
+    }
+    .logo img{
+      width:100%;
+      height:100%;
+      object-fit:contain;
+      display:block;
+      padding:6px;
+    }
+
+    .titlewrap{
+      min-width:0;
+      display:flex;
+      flex-direction:column;
+      gap:2px;
+    }
+    h1{
+      margin:0;
+      font-size: clamp(18px, 2.4vw, 28px);
+      line-height:1.15;
+      letter-spacing:.2px;
+      text-shadow: 0 10px 28px rgba(0,0,0,.28);
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+    .subtitle{
+      font-size: clamp(12px, 1.5vw, 14px);
+      color: var(--text2);
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+
+    .panel{
+      display:flex;
+      gap:10px;
+      align-items:center;
+      flex-wrap:wrap;
+      justify-content:flex-end;
+    }
+
+    .chip{
+      display:flex;
+      align-items:center;
+      gap:8px;
+      padding: 10px 12px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, var(--glass2), var(--glass));
+      border: 1px solid var(--stroke);
+      box-shadow: 0 8px 22px rgba(0,0,0,.12);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .chip small{ font-weight: 800; opacity:.9; }
+    .btn{
+      cursor:pointer;
+      user-select:none;
+      border:none;
+      outline:none;
+      color:#101226;
+      font-weight:900;
+      letter-spacing:.2px;
+      padding: 10px 14px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(255,255,255,.96), rgba(255,255,255,.80));
+      box-shadow: 0 14px 30px rgba(0,0,0,.18);
+      transition: transform .12s ease, filter .12s ease;
+      display:flex;
+      align-items:center;
+      gap:8px;
+    }
+    .btn:active{ transform: scale(.98); }
+    .btn:hover{ filter: brightness(1.03); }
+
+    main{
+      padding: 0 clamp(10px, 2.8vw, 24px) clamp(16px, 3vw, 26px);
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .board-wrap{
+      border-radius: 26px;
+      padding: clamp(10px, 2.6vw, 18px);
+      background: linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.06));
+      border: 1px solid rgba(255,255,255,.22);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      position:relative;
+      overflow:hidden;
+    }
+    .board-wrap::before{
+      content:"";
+      position:absolute;
+      inset:-80px -120px auto auto;
+      width: 240px; height: 240px;
+      background: radial-gradient(circle at 30% 30%, rgba(255,214,64,.55), transparent 60%);
+      transform: rotate(18deg);
+      pointer-events:none;
+      filter: blur(0px);
+    }
+    .board-wrap::after{
+      content:"";
+      position:absolute;
+      inset:auto auto -90px -120px;
+      width: 280px; height: 280px;
+      background: radial-gradient(circle at 35% 35%, rgba(0,255,209,.42), transparent 60%);
+      transform: rotate(-14deg);
+      pointer-events:none;
+    }
+
+    .grid{
+      display:grid;
+      gap: clamp(8px, 1.2vw, 12px);
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+
+    /* Ландшафтные телефоны/планшеты: меньше столбцов при узкой ширине */
+    @media (max-width: 900px){
+      .grid{ grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    @media (max-width: 520px){
+      .grid{ grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+
+    .card{
+      position:relative;
+      aspect-ratio: 3/4;
+      border-radius: var(--card-radius);
+      perspective: 900px;
+      cursor:pointer;
+      user-select:none;
+      outline: none;
+    }
+
+    .card[aria-disabled="true"]{
+      cursor:default;
+      filter:saturate(.9) brightness(.98);
+    }
+
+    .inner{
+      position:absolute;
+      inset:0;
+      border-radius: var(--card-radius);
+      transform-style: preserve-3d;
+      transition: transform .48s cubic-bezier(.2,.8,.2,1);
+      box-shadow: 0 10px 24px rgba(0,0,0,.22);
+    }
+
+    .card.is-flipped .inner{ transform: rotateY(180deg); }
+
+    .face{
+      position:absolute;
+      inset:0;
+      border-radius: var(--card-radius);
+      backface-visibility:hidden;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      overflow:hidden;
+      border: 1px solid rgba(255,255,255,.24);
+    }
+
+    .back{
+      background:
+        radial-gradient(120px 120px at 20% 25%, rgba(255,92,197,.65), transparent 60%),
+        radial-gradient(140px 140px at 80% 35%, rgba(0,255,209,.55), transparent 60%),
+        radial-gradient(180px 180px at 50% 90%, rgba(255,214,64,.55), transparent 60%),
+        linear-gradient(180deg, rgba(255,255,255,.18), rgba(255,255,255,.06));
+    }
+    .back .mark{
+      width: min(56px, 45%);
+      height: min(56px, 45%);
+      border-radius: 18px;
+      border: 2px dashed rgba(255,255,255,.75);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-weight: 1000;
+      font-size: clamp(18px, 3.2vw, 26px);
+      text-shadow: 0 8px 16px rgba(0,0,0,.25);
+      background: rgba(255,255,255,.08);
+      transform: rotate(-6deg);
+    }
+
+    .front{
+      transform: rotateY(180deg);
+      background: linear-gradient(180deg, rgba(255,255,255,.26), rgba(255,255,255,.08));
+    }
+    .front img{
+      width: 78%;
+      height: 78%;
+      object-fit: contain;
+      filter: drop-shadow(0 10px 16px rgba(0,0,0,.18));
+    }
+    .front .label{
+  position:absolute;
+  left:10px; right:10px; bottom:10px;
+  padding: 7px 10px;
+  border-radius: 14px;
+  background: rgba(0,0,0,.28);
+  border: 1px solid rgba(255,255,255,.22);
+  font-weight: 900;
+  letter-spacing:.2px;
+  text-align:center;
+  font-size: clamp(12px, 1.8vw, 14px);
+  text-transform: none;
+  color: rgba(255,255,255,.92);
+  display: none;
+}
+
+
+    .card.matched{
+      animation: pop .35s ease both;
+    }
+    @keyframes pop{
+      0%{ transform: scale(1); }
+      60%{ transform: scale(1.05); }
+      100%{ transform: scale(1); }
+    }
+
+    .toast{
+      margin-top: 12px;
+      display:flex;
+      gap:10px;
+      align-items:center;
+      justify-content:center;
+      flex-wrap:wrap;
+      color: rgba(255,255,255,.88);
+      font-weight:800;
+      text-align:center;
+      text-shadow: 0 10px 26px rgba(0,0,0,.25);
+    }
+    .toast .hint{
+      padding: 10px 12px;
+      border-radius: 16px;
+      background: rgba(255,255,255,.10);
+      border: 1px solid rgba(255,255,255,.20);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    /* Портрет — мягкая подсказка повернуть (по желанию, можно убрать) */
+    .rotate{
+      position: fixed;
+      inset: 0;
+      display:none;
+      place-items:center;
+      padding: 18px;
+      background: rgba(10,12,26,.72);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      z-index: 20;
+      text-align:center;
+    }
+    .rotate .box{
+      max-width: 520px;
+      border-radius: 22px;
+      padding: 18px 16px;
+      border: 1px solid rgba(255,255,255,.24);
+      background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.07));
+      box-shadow: var(--shadow);
+    }
+    .rotate .big{
+      font-size: 18px;
+      font-weight: 1000;
+      margin: 0 0 8px;
+    }
+    .rotate .small{
+      margin: 0;
+      opacity: .9;
+      font-weight: 750;
+    }
+    @media (orientation: portrait){
+      .rotate{ display:grid; }
+    }
+
+    /* Конфетти (простое, CSS) */
+    .confetti{
+      position: fixed;
+      inset: 0;
+      pointer-events:none;
+      overflow:hidden;
+      z-index: 30;
+      display:none;
+    }
+    .confetti.show{ display:block; }
+    .piece{
+      position:absolute;
+      top:-12px;
+      width: 10px;
+      height: 18px;
+      border-radius: 6px;
+      opacity:.95;
+      animation: fall linear forwards;
+      filter: drop-shadow(0 6px 10px rgba(0,0,0,.25));
+    }
+    @keyframes fall{
+      to{
+        transform: translateY(110vh) rotate(520deg);
+        opacity: 1;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="bg" aria-hidden="true"></div>
+
+  <div class="rotate" aria-hidden="true">
+    <div class="box">
+      <p class="big">Bitte drehe dein Geraet ins Querformat 🙂</p>
+      <p class="small">Эта игра удобнее в горизонтальном положении.</p>
+    </div>
+  </div>
+
+  <div id="confetti" class="confetti" aria-hidden="true"></div>
+
+  <header>
+    <div class="brand">
+      <div class="logo" title="Frau Anna">
+        <img src="frau_anna.png" alt="Frau Anna Logo">
+      </div>
+      <div class="titlewrap">
+        <h1 id="gameTitle">Koerper-Paare Memory</h1>
+        <div class="subtitle">Finde die Paare! (A1/A2 Wortschatz)</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="chip" title="Zuege">
+        🧠 <small>Zuege:</small> <span id="moves">0</span>
+      </div>
+      <div class="chip" title="Gefunden">
+        ✅ <small>Paare:</small> <span id="pairs">0</span>/<span id="pairsTotal">0</span>
+      </div>
+      <button class="btn" id="restartBtn" type="button">🔄 Neu starten</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="board-wrap">
+      <div id="grid" class="grid" aria-label="Memory Spiel"></div>
+      <div class="toast">
+        <div class="hint" id="hint">Klicke zwei Karten, um ein Paar zu finden.</div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // ====== НАСТРОЙКИ ======
+    const GAME_NAME = "Koerper-Paare Memory";
+
+    // Слова/картинки (без умлаутов, уже как файлы png)
+    const ITEMS = [
+      { key: "kopf",    img: "kopf.png",    label: "kopf" },
+      { key: "hals",    img: "hals.png",    label: "hals" },
+      { key: "koerper", img: "koerper.png", label: "koerper" },
+      { key: "zahne",   img: "zahne.png",   label: "zahne" },
+      { key: "flossen", img: "flossen.png", label: "flossen" },
+      { key: "schwanz", img: "schwanz.png", label: "schwanz" },
+    ];
+
+    // ====== ЛОГИКА ======
+    const gridEl = document.getElementById("grid");
+    const movesEl = document.getElementById("moves");
+    const pairsEl = document.getElementById("pairs");
+    const pairsTotalEl = document.getElementById("pairsTotal");
+    const hintEl = document.getElementById("hint");
+    const restartBtn = document.getElementById("restartBtn");
+    const titleEl = document.getElementById("gameTitle");
+    const confettiEl = document.getElementById("confetti");
+
+    titleEl.textContent = GAME_NAME;
+
+    let deck = [];
+    let first = null;
+    let second = null;
+    let lock = false;
+    let moves = 0;
+    let pairs = 0;
+
+    function shuffle(arr){
+      // Fisher-Yates
+      for(let i = arr.length - 1; i > 0; i--){
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function buildDeck(){
+      // Дублируем каждую карточку для пары
+      const doubled = ITEMS.flatMap(item => ([
+        { ...item, uid: item.key + "_a_" + crypto.randomUUID() },
+        { ...item, uid: item.key + "_b_" + crypto.randomUUID() },
+      ]));
+      return shuffle(doubled);
+    }
+
+    function resetState(){
+      deck = buildDeck();
+      first = null;
+      second = null;
+      lock = false;
+      moves = 0;
+      pairs = 0;
+      movesEl.textContent = "0";
+      pairsEl.textContent = "0";
+      pairsTotalEl.textContent = String(ITEMS.length);
+      hintEl.textContent = "Klicke zwei Karten, um ein Paar zu finden.";
+      confettiEl.classList.remove("show");
+      confettiEl.innerHTML = "";
+    }
+
+    function makeCard(cardData){
+      const btn = document.createElement("button");
+      btn.className = "card";
+      btn.type = "button";
+      btn.setAttribute("data-key", cardData.key);
+      btn.setAttribute("data-uid", cardData.uid);
+      btn.setAttribute("aria-label", "karte " + cardData.label);
+
+      btn.innerHTML = `
+        <div class="inner">
+          <div class="face back">
+            <div class="mark">?</div>
+          </div>
+          <div class="face front">
+            <img src="${cardData.img}" alt="${cardData.label}" loading="lazy">
+            <div class="label">${cardData.label}</div>
+          </div>
+        </div>
+      `;
+
+      btn.addEventListener("click", () => onCardClick(btn));
+      return btn;
+    }
+
+    function render(){
+      gridEl.innerHTML = "";
+      for(const card of deck){
+        gridEl.appendChild(makeCard(card));
+      }
+    }
+
+    function flip(cardEl, on){
+      if(on) cardEl.classList.add("is-flipped");
+      else cardEl.classList.remove("is-flipped");
+    }
+
+    function disable(cardEl, disabled){
+      cardEl.setAttribute("aria-disabled", disabled ? "true" : "false");
+      cardEl.disabled = !!disabled;
+    }
+
+    function onCardClick(cardEl){
+      if(lock) return;
+      if(cardEl.classList.contains("matched")) return;
+      if(cardEl === first) return;
+
+      flip(cardEl, true);
+
+      if(!first){
+        first = cardEl;
+        hintEl.textContent = "Jetzt die zweite Karte!";
+        return;
+      }
+
+      second = cardEl;
+      moves++;
+      movesEl.textContent = String(moves);
+      lock = true;
+
+      const k1 = first.getAttribute("data-key");
+      const k2 = second.getAttribute("data-key");
+
+      // Небольшая пауза, чтобы было видно вторую карточку
+      setTimeout(() => {
+        if(k1 === k2){
+          // Match!
+          first.classList.add("matched");
+          second.classList.add("matched");
+          disable(first, true);
+          disable(second, true);
+          pairs++;
+          pairsEl.textContent = String(pairs);
+          hintEl.textContent = "Super! Noch ein Paar 🙂";
+
+          first = null;
+          second = null;
+          lock = false;
+
+          if(pairs === ITEMS.length){
+            hintEl.textContent = `Bravo! Alle Paare gefunden in ${moves} Zuegen! 🎉`;
+            launchConfetti();
+          }
+        } else {
+          hintEl.textContent = "Schade! Versuch es nochmal!";
+          setTimeout(() => {
+            flip(first, false);
+            flip(second, false);
+            first = null;
+            second = null;
+            lock = false;
+            hintEl.textContent = "Klicke zwei Karten, um ein Paar zu finden.";
+          }, 520);
+        }
+      }, 420);
+    }
+
+    function launchConfetti(){
+      confettiEl.classList.add("show");
+      confettiEl.innerHTML = "";
+      const n = 70;
+
+      for(let i=0;i<n;i++){
+        const p = document.createElement("div");
+        p.className = "piece";
+        const left = Math.random()*100;
+        const dur = 1.6 + Math.random()*1.6;
+        const delay = Math.random()*0.25;
+
+        // яркие цвета — без жёстких палитр, но красиво
+        const hue = Math.floor(Math.random()*360);
+        p.style.left = left + "vw";
+        p.style.animationDuration = dur + "s";
+        p.style.animationDelay = delay + "s";
+        p.style.background = `hsl(${hue} 95% 62%)`;
+        p.style.transform = `translateY(-10px) rotate(${Math.random()*180}deg)`;
+        p.style.width = (8 + Math.random()*8) + "px";
+        p.style.height = (12 + Math.random()*16) + "px";
+        confettiEl.appendChild(p);
+      }
+
+      // убрать через пару секунд
+      setTimeout(() => {
+        confettiEl.classList.remove("show");
+        confettiEl.innerHTML = "";
+      }, 3800);
+    }
+
+    restartBtn.addEventListener("click", () => {
+      resetState();
+      render();
+    });
+
+    // Старт
+    resetState();
+    render();
+  </script>
+</body>
+</html>
